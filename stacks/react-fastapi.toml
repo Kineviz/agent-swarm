@@ -1,0 +1,43 @@
+# Example stack profile. Copy it under a new name to add a profile, or put it in a repository's
+# .swarm/stack.toml to version it with the code.
+name = "React + FastAPI"
+description = "TypeScript/React/Vite frontend, Python/FastAPI/PostgreSQL backend"
+
+# Every role follows these
+common = """
+- Frontend: TypeScript 5 (strict), React 18, Vite, pnpm. Backend: Python 3.11, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, uv
+- Do not add dependencies unless you message the architect with your reasons first and get a yes
+- Commit messages: <module>: <what changed>
+"""
+
+[roles]
+frontend = """
+- Function components and hooks; server data through TanStack Query, no separate global store
+- Styles with CSS Modules; no UI component library
+- Generate API types from api/openapi.json (pnpm gen:api); never write them by hand
+- Every new component gets a Vitest + Testing Library test
+"""
+backend = """
+- Routes in api/routers/, business logic in api/services/; no SQL inside routes
+- Every database change comes with an Alembic migration that can be rolled back
+- Every endpoint declares request and response with Pydantic models; errors use one {code, message} shape
+"""
+qa = """
+- Backend: pytest + httpx.AsyncClient; isolate the test database with rolled-back transactions
+- Frontend end-to-end: Playwright, in tests/e2e/
+- At least one test per acceptance criterion, with the AC id in the test name
+"""
+ux = """
+- Dev server: pnpm dev (http://localhost:5173)
+- Specs go in design/; every screen lists four states: empty, loading, error, success
+"""
+reviewer = """
+- Check especially: type escapes (any, type: ignore), N+1 queries, missing migrations, accessibility
+"""
+
+[commands]
+"backend tests" = "uv run pytest -q"
+"frontend tests" = "pnpm vitest run"
+"frontend build" = "pnpm build"
+"lint" = "pnpm lint && uv run ruff check api"
+"type check" = "pnpm tsc --noEmit && uv run mypy api"

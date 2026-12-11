@@ -1,0 +1,14 @@
+Swarm graph character models: sources and licences
+
+user / architect / ux / backend / frontend / qa / reviewer / security / devops / docs
+  RobotExpressive - model by Tomás Laulhé (Quaternius, https://quaternius.com), expression morphs added by Don McCurdy
+  From the three.js examples repository: https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive
+  Licence: CC0 1.0 (public domain) https://creativecommons.org/publicdomain/zero/1.0/
+  (The same model is also published as "Animated Robot" at https://poly.pizza/m/QCm7qe9uNJ , CC0)
+
+ext
+  Robot Enemy Flying - Quaternius, https://poly.pizza/m/lF3jeRJwiH
+  Licence: CC0 1.0 (public domain)
+
+Changes: one frame of an animation baked into the mesh (skeleton, animations and morph targets removed), material colours changed per role, meshes merged and vertices quantized.
+CC0 does not require attribution; it is listed here for traceability.

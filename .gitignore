@@ -1,0 +1,10 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+*.log
+# local-only material: internal design notes, screenshots, Claude Code settings
+archive/
+.claude/settings.local.json
+.DS_Store
+node_modules/

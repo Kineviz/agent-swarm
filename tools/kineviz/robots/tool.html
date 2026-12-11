@@ -1,0 +1,102 @@
+<!doctype html><html><body style="margin:0;background:#060e1c">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+const loader = new GLTFLoader();
+const load = async (url) => loader.loadAsync(url);
+
+// Bake the pose at one moment of an animation into the mesh (removing skeleton/morphs), optionally recolouring materials and setting an expression
+async function bakeScene(url, { clip, t = 0, colors = {}, morph = {}, hide = [] } = {}) {
+  const g = await load(url);
+  const root = g.scene;
+  if (clip === "auto") clip = g.animations.find(a => /idle/i.test(a.name) && !/gun|shoot/i.test(a.name))?.name ?? g.animations.find(a => /idle/i.test(a.name))?.name;
+  if (clip) {
+    const c = g.animations.find(a => a.name === clip || a.name.endsWith("_" + clip) || a.name.endsWith("|" + clip));
+    if (!c) throw new Error("no clip " + clip);
+    const mixer = new THREE.AnimationMixer(root);
+    mixer.clipAction(c).play(); mixer.setTime(Math.min(t, c.duration - 1e-3));
+  }
+  root.updateMatrixWorld(true);
+  const out = new THREE.Scene(); const mats = new Map();
+  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || hide.includes(o.name)) return;
+    if (o.morphTargetDictionary) for (const [k, v] of Object.entries(morph)) { const i = o.morphTargetDictionary[k]; if (i != null) o.morphTargetInfluences[i] = v; }
+    if (o.isSkinnedMesh) o.skeleton.update();
+    const src = o.geometry, cnt = src.attributes.position.count;
+    const pos = new Float32Array(cnt * 3), nor = new Float32Array(cnt * 3);
+    const nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
+    for (let i = 0; i < cnt; i++) {
+      o.getVertexPosition(i, p0);   // morphs + skinning
+      if (src.attributes.normal) {
+        n.fromBufferAttribute(src.attributes.normal, i);
+        if (o.isSkinnedMesh) {
+          q.fromBufferAttribute(src.attributes.position, i); p1.copy(q).add(n);
+          o.applyBoneTransform(i, q); o.applyBoneTransform(i, p1); n.copy(p1).sub(q);
+        }
+        n.applyMatrix3(nm).normalize(); n.toArray(nor, i * 3);
+      }
+      p0.applyMatrix4(o.matrixWorld).toArray(pos, i * 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    if (src.attributes.normal) geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    if (src.attributes.uv) geo.setAttribute("uv", src.attributes.uv.clone());
+    if (src.index) geo.setIndex(src.index.clone());
+    for (const gr of src.groups) geo.addGroup(gr.start, gr.count, gr.materialIndex);
+    const remat = (m) => {
+      if (!mats.has(m)) { const c = m.clone(); if (colors[m.name]) { const v = colors[m.name]; if (typeof v === "string") c.color.set(v); else { if (v.color) c.color.set(v.color); if (v.emissive) { c.emissive.set(v.emissive); c.emissiveIntensity = v.ei ?? 1; } if (v.metalness != null) c.metalness = v.metalness; if (v.roughness != null) c.roughness = v.roughness; } } mats.set(m, c); }
+      return mats.get(m);
+    };
+    const mesh = new THREE.Mesh(geo, Array.isArray(o.material) ? o.material.map(remat) : remat(o.material));
+    mesh.name = o.name; out.add(mesh);
+  });
+  return out;
+}
+async function bake(url, opts) {
+  const s = await bakeScene(url, opts);
+  const buf = await new GLTFExporter().parseAsync(s, { binary: true });
+  let bin = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+// Contact sheet: posed like the swarm graph (fit to bounding sphere, rotation [0.18,-0.42,0]), dark blue background, small size
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+function stage(obj, rot = [0.18, -0.42, 0]) {
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2238, 1.6));
+  const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 3, 4); scene.add(d);
+  const holder = new THREE.Group(); holder.add(obj); scene.add(holder);
+  const box = new THREE.Box3().setFromObject(obj); const sph = box.getBoundingSphere(new THREE.Sphere());
+  obj.position.sub(sph.center); holder.scale.setScalar(1 / sph.radius); holder.rotation.set(...rot);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, 1 / Math.sin(15 * Math.PI / 180) * 1.02); cam.lookAt(0, 0, 0);
+  return { scene, cam };
+}
+async function sheet(items, { cell = 70, cols = 11, zoom = 0, title = "" } = {}) {
+  const rows = Math.ceil(items.length / cols), lab = 16, head = title ? 22 : 0;
+  const cv = document.createElement("canvas"); const scale = 2;
+  cv.width = cols * cell * scale; cv.height = (head + rows * (cell + lab)) * scale;
+  const ctx = cv.getContext("2d"); ctx.scale(scale, scale);
+  ctx.fillStyle = "#060e1c"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (title) { ctx.fillStyle = "#9fb3d1"; ctx.font = "12px Helvetica"; ctx.fillText(title, 6, 15); }
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const obj = it.url ? (await load(it.url)).scene : await bakeScene(it.src, it.opts);
+    const { scene, cam } = stage(obj, it.rot);
+    const px = Math.round((it.cell || cell) * scale);
+    renderer.setPixelRatio(1); renderer.setSize(px, px, false);
+    renderer.setClearColor(0x060e1c, 1); renderer.render(scene, cam);
+    const x = (i % cols) * cell, y = head + Math.floor(i / cols) * (cell + lab);
+    ctx.drawImage(renderer.domElement, x, y, cell, cell);
+    ctx.fillStyle = "#c8d6ea"; ctx.font = "10px Helvetica"; ctx.textAlign = "center";
+    ctx.fillText(it.label || "", x + cell / 2, y + cell + 11, cell - 2); ctx.textAlign = "left";
+  }
+  return cv.toDataURL("image/png").split(",")[1];
+}
+async function clips(url) { const g = await load(url); return g.animations.map(a => [a.name, a.duration]); }
+window.T = { bake, sheet, clips };
+window.ready = true;
+</script></body></html>

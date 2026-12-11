@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "description": "Fetches the official @kineviz/gl browser build for the board (web/vendor/kineviz-gl.umd.js) and subsets the role icon font; see build.sh",
+  "dependencies": {
+    "@kineviz/gl": "0.16.0",
+    "three": "0.184.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@tabler/icons-webfont": "3.55.0"
+  }
+}

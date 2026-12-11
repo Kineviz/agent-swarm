@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="app.title">Agent Swarm</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+<nav class="lang-switch" role="group" aria-label="Interface language" data-i18n-aria="lang.label"><button type="button" data-lang="zh" lang="zh-CN">ZH</button><span aria-hidden="true">/</span><button type="button" data-lang="en" lang="en">EN</button></nav>
+
+<!-- Home: projects -->
+<section id="home" hidden>
+  <header class="bar">
+    <div class="grow">
+      <h1 data-i18n="app.title">Agent Swarm</h1>
+      <p class="muted" data-i18n="home.intro">Each project has its own working directory, stack and memory, and several can run at once. Link projects that depend on each other so they can read each other's shared docs and their Architects can trade updates and suggestions.</p>
+    </div>
+    <div class="row home-links"><a class="btn-link" id="cc-open" href="#/cc"><span data-i18n="cc.open">Claude Code sessions</span> <span class="chip" id="cc-open-badge" hidden></span></a>
+    <a class="btn-link" id="roles-open-home" href="#/roles"><span data-i18n="roles.open">Manage roles</span> <span class="chip" id="roles-open-badge" hidden></span></a></div>
+  </header>
+  <div class="cols">
+    <section class="panel projects">
+      <h2 data-i18n="home.projects">Projects</h2>
+      <ul id="project-list" class="project-list"></ul>
+      <p id="project-empty" class="muted" hidden data-i18n="home.empty">No projects yet. Create your first one on the right.</p>
+    </section>
+    <form id="new-project" class="panel new-run">
+      <h2 data-i18n="home.new">New project</h2>
+      <label><span data-i18n="home.name">Name</span>
+        <input name="name" type="text" required maxlength="40" placeholder="e.g. Member Service" data-i18n-ph="home.namePh">
+      </label>
+      <label><span data-i18n="home.workspace">Working directory (leave blank to start an empty repo)</span>
+        <input name="workspace" type="text" placeholder="/Users/you/projects/member-api">
+      </label>
+      <label><span data-i18n="home.stack">Stack</span>
+        <select name="stack" id="stack"></select>
+      </label>
+      <label><span data-i18n="home.desc">One-line description (shown to linked projects)</span>
+        <input name="description" type="text" maxlength="200" placeholder="e.g. Backend API for team members and permissions" data-i18n-ph="home.descPh">
+      </label>
+      <p class="error" id="new-project-error" role="alert"></p>
+      <button class="primary" type="submit" data-i18n="home.create">Create project</button>
+    </form>
+  </div>
+  <section class="panel runs" style="margin-top:20px">
+    <h2 data-i18n="home.recent">Recent runs</h2>
+    <ul id="run-list" class="run-list"></ul>
+    <p id="run-empty" class="muted" hidden data-i18n="home.noRuns">No runs yet.</p>
+  </section>
+</section>
+
+<!-- Project page -->
+<section id="project" hidden>
+  <header class="bar">
+    <div class="grow">
+      <p class="muted meta"><a href="#/" data-i18n="nav.all">All projects</a><span data-i18n="gap">&emsp;</span><span id="project-meta"></span></p>
+      <p class="muted meta path" id="project-path"></p>
+      <h1 id="project-name"></h1>
+      <p class="muted" id="project-desc"></p>
+    </div>
+  </header>
+  <div id="project-banners"></div>
+  <section class="panel team" aria-labelledby="team-h">
+    <div class="team-head">
+      <div class="grow"><h2 id="team-h" data-i18n="project.team">Team</h2>
+        <p class="muted" id="team-note" data-i18n="project.teamNote">Pick a member and hand them a task directly, or give it to the Architect to break down and coordinate the team.</p>
+        <details class="policy" id="project-policy"></details></div>
+      <div class="row team-btns"><a class="btn-link" id="roles-open-project" href="#/roles" data-i18n="roles.open">Manage roles</a>
+        <button type="button" id="open-board" data-i18n="project.openBoard">Open team board</button></div>
+    </div>
+    <div id="roster" class="roster" role="radiogroup" aria-label="Who gets the task" data-i18n-aria="project.rosterAria"></div>
+    <div id="roster-off" class="roster-off" hidden></div>
+  </section>
+  <div class="cols">
+    <form id="new-run" class="panel new-run">
+      <h2 id="dispatch-h" data-i18n="project.dispatch">Assign a task</h2>
+      <p class="muted" id="live-note" hidden></p>
+      <label><span data-i18n="project.to">To</span>
+        <select name="to" id="dispatch-to"></select>
+      </label>
+      <label><span data-i18n="project.goal">What needs doing (first line is the title; details below)</span>
+        <textarea name="goal" rows="5" required minlength="2" placeholder="e.g. Support @mentions in comments&#10;Mentioned people get an in-app notification; only project members can be mentioned." data-i18n-ph="project.goalPhLead"></textarea>
+      </label>
+      <div class="row" id="run-opts">
+        <label class="grow"><span data-i18n="project.mode">Run mode</span>
+          <select name="mode" id="mode"></select>
+        </label>
+        <label><span data-i18n="project.budget">Budget (USD)</span>
+          <input name="budget_usd" type="number" min="0.5" max="500" step="0.5" value="5">
+        </label>
+      </div>
+      <p class="muted" id="auth-note" style="font-size:13px"></p>
+      <p class="error" id="new-run-error" role="alert"></p>
+      <button class="primary" type="submit" id="dispatch-btn">Assign to Architect</button>
+    </form>
+    <section class="panel links">
+      <h2 data-i18n="links.title">Project links</h2>
+      <p class="muted" data-i18n="links.note">Once linked, members on each side can read the paths the other shares, and the two Architects can exchange updates, suggestions and questions. If the other project isn't running, messages wait until its next run.</p>
+      <div id="link-list"></div>
+      <details id="link-add">
+        <summary data-i18n="links.add">Link another project</summary>
+        <form id="new-link" class="stack-form">
+          <label><span data-i18n="links.target">Project</span><select name="b" id="link-target" required></select></label>
+          <label><span data-i18n="links.relation">How they relate</span><input name="relation" type="text" maxlength="200" placeholder="e.g. Our web app calls the Member Service API" data-i18n-ph="links.relationPh"></label>
+          <label><span data-i18n="links.shareA">Paths they can read here (comma-separated; blank shares nothing)</span><input name="share_a" type="text" placeholder="docs/, api/openapi.yaml"></label>
+          <label><span data-i18n="links.shareB">Paths we can read there</span><input name="share_b" type="text" placeholder="docs/"></label>
+          <label class="check"><input name="review" type="checkbox"> <span data-i18n="links.review">Let me review cross-project messages before delivery</span></label>
+          <p class="error" id="new-link-error" role="alert"></p>
+          <button class="primary" type="submit" data-i18n="links.create">Create link</button>
+        </form>
+      </details>
+    </section>
+  </div>
+  <div class="cols" style="margin-top:20px">
+    <section class="panel xmsgs">
+      <h2 data-i18n="xmsg.title">Cross-project messages</h2>
+      <div id="xmsg-list"></div>
+    </section>
+    <section class="panel runs">
+      <h2 data-i18n="project.runs">Runs in this project</h2>
+      <ul id="project-runs" class="run-list"></ul>
+    </section>
+  </div>
+</section>
+
+<!-- Role management -->
+<section id="roles" hidden aria-labelledby="roles-h">
+  <p class="muted meta"><a href="#/" data-i18n="nav.all">All projects</a><a id="roles-from" href="#/" hidden></a></p>
+  <header class="bar">
+    <div class="grow">
+      <h1 id="roles-h" tabindex="-1" data-i18n="roles.title">Roles</h1>
+      <p class="muted" data-i18n="roles.intro">Roles are templates shared by all projects; members in a run are instances of them. Changes apply the next time a role is spawned.</p>
+    </div>
+    <div class="row"><button type="button" class="primary" id="roles-new" data-i18n="roles.new">New role</button><span class="muted" id="roles-new-note"></span></div>
+  </header>
+  <p id="roles-status" class="notice" role="status"></p>
+  <div id="roles-filter" class="seg roles-filter" role="radiogroup" aria-label="Filter roles" data-i18n-aria="roles.filter"></div>
+  <div class="roles-cols" id="roles-cols">
+    <section class="panel roles-list" id="roles-list-pane" aria-label="Roles" data-i18n-aria="roles.listAria"></section>
+    <section class="panel roles-detail" id="roles-detail-pane"></section>
+  </div>
+</section>
+
+<!-- Claude Code sessions on this machine (read-only) -->
+<section id="cc" hidden aria-labelledby="cc-h">
+  <p class="muted meta"><a href="#/" data-i18n="nav.all">All projects</a></p>
+  <header class="bar">
+    <div class="grow">
+      <h1 id="cc-h" tabindex="-1" data-i18n="cc.title">Claude Code sessions</h1>
+      <p class="muted" data-i18n="cc.intro">The Claude Code sessions on this computer that run outside this platform, grouped by project. Read-only.</p>
+    </div>
+    <div class="cc-sum" id="cc-sum" role="status"></div>
+  </header>
+  <p id="cc-note" class="notice" role="status" hidden></p>
+  <section class="sky cc-sky" aria-labelledby="cc-map-h">
+    <div id="cc-graph" class="graph" role="img" aria-label="Sessions by project" data-i18n-aria="cc.mapAria"></div>
+    <div class="sky-head"><h2 id="cc-map-h" data-i18n="cc.map">Now</h2><span id="cc-map-sum"></span></div>
+    <ul class="legend" aria-label="Legend" data-i18n-aria="sky.legend">
+      <li><i class="dot running"></i><span data-i18n="cc.st.busy">Working</span></li><li><i class="dot waiting"></i><span data-i18n="cc.st.waiting">Waiting for you</span></li>
+      <li><i class="dot idle"></i><span data-i18n="cc.st.idle">Idle</span></li><li><i class="dot absent"></i><span data-i18n="cc.st.ended">Ended today</span></li>
+    </ul>
+    <div class="sky-tools"><div class="tool-group" role="toolbar" aria-label="Map tools" data-i18n-aria="sky.tools">
+      <button type="button" id="cc-fit" data-i18n="sky.fit">Fit view</button>
+      <button type="button" id="cc-help" aria-expanded="false" aria-controls="cc-hint" aria-label="How to read the map" data-i18n-aria="sky.help">?</button></div>
+      <div class="graph-help" id="cc-hint" hidden><p data-i18n="cc.help">Each folder is a project; its sessions sit around it and their subagents further out.</p></div></div>
+  </section>
+  <div id="cc-active" class="cc-groups"></div>
+  <h2 class="cc-quiet-h" id="cc-quiet-h" hidden data-i18n="cc.quiet">Projects with no session today</h2>
+  <div id="cc-quiet" class="cc-groups quiet"></div>
+  <p id="cc-empty" class="muted" hidden data-i18n="cc.empty">No Claude Code sessions found on this computer.</p>
+</section>
+<aside id="cc-panel" class="agent-panel cc-panel" aria-labelledby="ccp-title" tabindex="-1" hidden></aside>
+
+<!-- Run board -->
+<section id="run" hidden>
+  <header class="bar">
+    <div class="grow">
+      <p class="muted meta"><a href="#/" data-i18n="nav.all">All projects</a><span data-i18n="gap">&emsp;</span><a id="run-project" href="#/"></a><span data-i18n="gap">&emsp;</span><span id="run-meta"></span>
+        <button type="button" class="linkish info-toggle" id="run-info" aria-expanded="false" aria-controls="run-meta run-path" data-i18n="run.info">Run info</button>
+        <details class="policy" id="run-policy"></details></p>
+      <p class="muted meta path" id="run-path"></p>
+      <h1 id="run-goal"></h1>
+    </div>
+    <ol class="phases" id="phases" aria-label="Phases" data-i18n-aria="run.phases"></ol>
+    <div class="cost">
+      <div class="cost-text"><span id="cost-text">$0.00</span><span class="muted" id="budget-text"></span></div>
+      <div class="meter"><div id="cost-bar"></div></div>
+    </div>
+    <div class="row">
+      <span class="run-status" id="run-status"></span>
+      <button type="button" id="stop-run" data-i18n="run.stop">Stop run</button>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+
+  <form id="cmd" class="cmd" hidden aria-label="Give a member a task or message" data-i18n-aria="cmd.aria">
+    <label class="cmd-to"><span data-i18n="cmd.to">To</span><select id="cmd-to"></select></label>
+    <div class="seg" role="radiogroup" aria-label="Type" data-i18n-aria="cmd.kind">
+      <button type="button" role="radio" data-kind="task" aria-checked="true" data-i18n="cmd.task">Task</button>
+      <button type="button" role="radio" data-kind="msg" aria-checked="false" data-i18n="cmd.msg">Message</button>
+    </div>
+    <label class="cmd-text"><span class="sr-only" data-i18n="cmd.content">Content</span><textarea id="cmd-text" rows="1" placeholder=""></textarea></label>
+    <button class="primary" type="submit" id="cmd-go" data-i18n="cmd.go">Assign</button>
+    <button type="button" class="cmd-close" id="cmd-close" data-i18n="cmd.close">Close</button>
+    <p class="cmd-note muted" id="cmd-note" role="status"></p>
+  </form>
+  <button type="button" class="primary cmd-fab" id="cmd-fab" aria-controls="cmd" aria-expanded="false" data-i18n="cmd.fab">+ Task or message</button>
+
+  <div class="deck">
+    <section class="sky" aria-label="Star map" data-i18n-aria="sky.aria">
+      <div id="graph" class="graph" role="img" aria-label="Members and messages graph" data-i18n-aria="sky.graphAria"></div>
+      <div class="sky-head"><h2 data-i18n="sky.title">Star map</h2><span id="summary"></span></div>
+      <ul class="legend" aria-label="Legend" data-i18n-aria="sky.legend">
+        <li><i class="dot running"></i><span data-i18n="STATUS.running">Running</span></li><li><i class="dot waiting"></i><span data-i18n="sky.waiting">Waiting</span></li><li><i class="dot idle"></i><span data-i18n="STATUS.idle">Idle</span></li>
+        <li><i class="dot error"></i><span data-i18n="STATUS.error">Error</span></li><li><i class="dot paused"></i><span data-i18n="STATUS.paused">Paused</span></li><li><i class="dot absent"></i><span data-i18n="member.absent">Not joined</span></li>
+      </ul>
+      <div class="sky-tools">
+        <div class="tool-group" role="toolbar" aria-label="Star map tools" data-i18n-aria="sky.tools">
+          <button type="button" id="g-fit" title="Fit every member in view" data-i18n-title="sky.fitTitle" data-i18n="sky.fit">Fit</button>
+          <button type="button" id="g-focus" title="Center on the selected member" data-i18n-title="sky.focusTitle" data-i18n="sky.focus">Focus</button>
+          <button type="button" id="g-org" aria-pressed="true" title="Show who spawned whom and who reports to you (dashed). When off, only links active in the last 10 minutes are shown" data-i18n-title="sky.orgTitle" data-i18n="sky.org">Team structure</button>
+          <button type="button" id="g-ghost" aria-pressed="true" title="Show roles that haven&#x27;t joined yet; click one to assign it a task" data-i18n-title="sky.ghostTitle" data-i18n="sky.ghost">Unjoined roles</button>
+          <button type="button" id="dim-toggle" hidden data-i18n="graph.to3d">Switch to 3D</button>
+          <button type="button" id="g-help" aria-expanded="false" aria-controls="graph-hint" aria-label="Star map help" data-i18n-aria="sky.help">?</button>
+        </div>
+        <div class="graph-help" id="graph-hint" hidden><p id="graph-hint-text"></p>
+          <p data-i18n="sky.lines">Lines:</p><ul class="legend-lines"><li><i class="ln org"></i><span data-i18n="sky.lnOrg">Team structure (who spawned whom)</span></li><li><i class="ln ghost"></i><span data-i18n="sky.lnGhost">Roles that can be spawned</span></li><li><i class="ln hot"></i><span data-i18n="sky.lnHot">Active (last minute)</span></li><li><i class="ln warm"></i><span data-i18n="sky.lnWarm">Active in the last 10 min</span></li><li><i class="ln old"></i><span data-i18n="sky.lnOld">Older</span></li><li><i class="ln xp"></i><span data-i18n="sky.lnXp">Cross-project</span></li></ul>
+          <p data-i18n="sky.sparks">Each envelope travelling along a line is a message, coloured by kind:</p><ul class="legend-lines"><li><i class="spark task"></i><span data-i18n="sky.spTask">Task</span></li><li><i class="spark report"></i><span data-i18n="sky.spReport">Report</span></li><li><i class="spark note"></i><span data-i18n="sky.spNote">Message</span></li><li><i class="spark bad"></i><span data-i18n="sky.spBad">Error</span></li><li><i class="spark xproject"></i><span data-i18n="sky.lnXp">Cross-project</span></li></ul>
+          <p data-i18n="sky.fx">Around a node: a rotating ring of dots marks you, the architect and any member that is working, and a working member also has a ring of dashes orbiting it; a breathing amber ring means it is waiting (queued, awaiting approval, or waiting for you); one white ripple means a message just arrived. The second line under the name says what it is doing.</p>
+          <p data-i18n="sky.glass"></p>
+          <p data-i18n="sky.amber">A line lights up while an envelope is on it, and keeps a soft glow while its task hasn't been reported back.</p>
+          <label class="calm-opt"><input type="checkbox" id="g-callout" checked> <span data-i18n="sky.calloutOpt">Show a note on hover (and fade other nodes)</span></label>
+          <label class="calm-opt"><input type="checkbox" id="g-calm"> <span data-i18n="sky.calm">Reduce motion (no envelopes, rings or ripples)</span></label></div></div>
+      <div id="graph-live" class="sr-only" aria-live="polite"></div>
+      <div id="eval-live" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+      <div id="hovercard" class="hovercard" role="tooltip" hidden></div>
+    </section>
+    <section class="rack" aria-label="Members" data-i18n-aria="rack.aria">
+      <div id="strips"></div>
+    </section>
+  </div>
+
+  <div class="lower">
+    <section class="panel views">
+      <div class="tabs" role="tablist" aria-label="Views" data-i18n-aria="tab.views">
+        <button type="button" role="tab" data-view="results" id="results-tab">Results</button>
+        <button type="button" role="tab" data-view="reqs" data-i18n="tab.reqs">Requirements</button>
+        <button type="button" role="tab" data-view="flow" data-i18n="tab.flow">Messages</button>
+        <button type="button" role="tab" data-view="time" data-i18n="tab.time">Timeline</button>
+        <button type="button" role="tab" data-view="board" data-i18n="tab.board">Task board</button>
+        <button type="button" role="tab" data-view="shots" data-i18n="tab.shots">Screenshots</button>
+        <button type="button" role="tab" data-view="memory" id="memory-tab">Memory</button>
+      </div>
+      <div id="view-results" class="view results" hidden></div>
+      <div id="view-reqs" class="view reqs" hidden></div>
+      <div id="view-flow" class="view flow"><h3 id="log-title"></h3><div id="log"></div></div>
+      <div id="view-time" class="view" hidden><div class="timeline" id="timeline"></div></div>
+      <div id="view-board" class="view board" hidden></div>
+      <div id="view-shots" class="view shots" hidden></div>
+      <div id="view-memory" class="view memory" hidden></div>
+    </section>
+  </div>
+  <aside id="agent-panel" class="agent-panel" aria-labelledby="ap-title" tabindex="-1" hidden></aside>
+</section>
+
+</div>
+<div id="ctxmenu" class="ctxmenu" role="menu" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<dialog id="reject-dlg" class="dlg" aria-labelledby="reject-title">
+  <form method="dialog" class="stack-form">
+    <h2 id="reject-title" data-i18n="dlg.title">Send back task</h2>
+    <p class="muted" id="reject-to"></p>
+    <label><span data-i18n="dlg.what">What needs changing</span><textarea name="note" rows="4" placeholder="e.g. The empty list is still a blank screen — add the onboarding copy from the design" data-i18n-ph="dlg.ph"></textarea></label>
+    <p class="error" id="reject-error" role="alert"></p>
+    <div class="row"><button class="primary" type="submit" value="send" data-i18n="dlg.send">Send back</button><button type="submit" value="cancel" data-i18n="dlg.cancel">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="confirm-dlg" class="dlg" aria-labelledby="confirm-title">
+  <div class="stack-form">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body"></p>
+    <p class="error" id="confirm-error" role="alert"></p>
+    <div class="row dlg-btns"><button type="button" id="confirm-ok"></button><button type="button" id="confirm-cancel"></button></div>
+  </div>
+</dialog>
+<script src="/vendor/force-graph.min.js"></script>
+<script src="/i18n.js"></script>
+<script src="/md.js"></script>
+<script src="/kgraph.js"></script>
+<script src="/app.js"></script>
+<script src="/cc.js"></script>
+</body>
+</html>

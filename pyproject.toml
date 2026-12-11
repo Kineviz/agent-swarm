@@ -1,0 +1,10 @@
+[project]
+name = "agent-swarm"
+version = "0.1.0"
+description = "Multi-agent software development platform: an architect coordinates UX, frontend, backend, QA and review agents, with live monitoring and approvals in the browser"
+requires-python = ">=3.11"
+dependencies = [
+    "claude-agent-sdk>=0.2.189",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]

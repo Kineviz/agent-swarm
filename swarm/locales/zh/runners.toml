@@ -1,0 +1,11 @@
+# Chinese messages of the agent runners (swarm/runners/*.py). Keys are the English source texts.
+"Environment variable {name}" = "环境变量 {name}"
+"Local Claude client login" = "本机 Claude 客户端登录"
+"No credentials found" = "未找到凭证"
+"You can only read files inside the workspace: {path}. Read files of linked projects with read_linked_project (only the paths they share)." = "只能读工作目录内的文件：{path}。关联项目的文件用 read_linked_project 读取（只能读对方开放的路径）。"
+"Writing outside the workspace is not allowed: {path}" = "禁止写入工作目录之外：{path}"
+"{name} is a read-only role and cannot change files. Send your suggested changes to the owner." = "{name}是只读角色，不能修改文件。把修改建议发给负责人。"
+"Only these read-only commands are allowed (no pipes or redirection): {cmds}" = "只允许这些只读命令（不能用管道或重定向）：{cmds}"
+"Unknown runner {mode}; choose one of: {modes}" = "未知运行方式 {mode}，可选：{modes}"
+"Claude (real run, uses your quota)" = "Claude（真实运行，消耗额度）"
+"Demo mode (no model calls, no cost)" = "演示模式（不调用模型，不产生费用）"
